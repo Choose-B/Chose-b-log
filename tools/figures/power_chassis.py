@@ -6,7 +6,7 @@ Output (source/img/power-chassis/):
 - geometry.svg          X 型全向轮底盘几何与轮号
 - power-quadratic.svg   动作功率二次函数与 rho 的取值
 - gradient-descent.svg  梯度下降限制 v_tar
-- airborne-fsm.svg      滞空与落地状态机
+- airborne-fsm.svg      滞空、落地与翻车状态机
 - banner.avif           文章顶部大图 (banner_img)
 - index.avif            首页封面 (index_img)
 
@@ -116,62 +116,70 @@ def canvas(w, h, xlim, ylim):
 # ---------------------------------------------------------------- inline figures
 
 def fig_framework():
-    fig, ax = canvas(13, 6.4, (0, 16.2), (0, 8))
+    fig, ax = canvas(13, 6.8, (0, 16.2), (-0.1, 8.1))
 
     # main layers
-    box(ax, 0.4, 3.0, 3.4, 2.4, FILL_ORANGE, ORANGE)
-    ax.text(2.1, 4.75, "能量控制", ha="center", va="center", fontsize=15, weight="bold")
-    ax.text(2.1, 4.05, "能量环 PD", ha="center", va="center", color=MUTED)
-    ax.text(2.1, 3.5, r"$P_{exp}=P_{PID}+P_{referee}$", ha="center", va="center", fontsize=12)
+    box(ax, 0.4, 3.0, 3.4, 2.6, FILL_ORANGE, ORANGE)
+    ax.text(2.1, 5.05, "能量控制", ha="center", va="center", fontsize=15, weight="bold")
+    ax.text(2.1, 4.45, r"能量环 PID（$\sqrt{W}$）", ha="center", va="center", color=MUTED)
+    ax.text(2.1, 3.9, r"$P_{exp}=P_{req}+P_{PID}$", ha="center", va="center", fontsize=12)
+    ax.text(2.1, 3.38, r"$P_{plan}=k\,P_{exp}$", ha="center", va="center", fontsize=12)
 
-    box(ax, 5.6, 2.6, 5.0, 3.2, FILL_BLUE, BLUE)
-    ax.text(8.1, 5.3, "功率规划", ha="center", va="center", fontsize=15, weight="bold")
-    box(ax, 5.9, 3.95, 4.4, 0.85, "white", LINE, lw=1, r=0.1, z=2)
-    ax.text(6.1, 4.375, "① 速度限制", va="center", fontsize=12, zorder=3)
-    ax.text(10.1, 4.375, r"梯度下降 $\rightarrow v_{tar}$", ha="right", va="center",
-            fontsize=12, color=MUTED, zorder=3)
-    box(ax, 5.9, 2.85, 4.4, 0.85, "white", LINE, lw=1, r=0.1, z=2)
-    ax.text(6.1, 3.275, "② 加速度限幅", va="center", fontsize=12, zorder=3)
-    ax.text(10.1, 3.275, r"选取 $\rho \rightarrow a_{tar}$", ha="right", va="center",
-            fontsize=12, color=MUTED, zorder=3)
+    box(ax, 5.6, 2.5, 5.0, 3.6, FILL_BLUE, BLUE)
+    ax.text(8.1, 5.75, "功率规划", ha="center", va="center", fontsize=15, weight="bold")
+    rows = [
+        (4.65, "① 速度限制", r"梯度下降 $\rightarrow v_{tar}$"),
+        (3.75, "② 速度环", r"底盘系 PID $\rightarrow a_{PID}$"),
+        (2.85, "③ 加速度投影", r"功率 + 摩擦 $\rightarrow a_{tar}$"),
+    ]
+    for y, name, desc in rows:
+        box(ax, 5.9, y, 4.4, 0.75, "white", LINE, lw=1, r=0.1, z=2)
+        ax.text(6.1, y + 0.375, name, va="center", fontsize=12, zorder=3)
+        ax.text(10.1, y + 0.375, desc, ha="right", va="center", fontsize=12, color=MUTED, zorder=3)
 
-    box(ax, 12.4, 3.0, 3.4, 2.4, FILL_GREEN, GREEN)
-    ax.text(14.1, 4.75, "电机输出", ha="center", va="center", fontsize=15, weight="bold")
-    ax.text(14.1, 4.05, "速度环 PID", ha="center", va="center", color=MUTED)
-    ax.text(14.1, 3.45, r"$I_{out}=\frac{k_\tau}{N}\tau_{out}$", ha="center", va="center", fontsize=13)
+    box(ax, 12.4, 3.0, 3.4, 2.6, FILL_GREEN, GREEN)
+    ax.text(14.1, 5.05, "电机输出", ha="center", va="center", fontsize=15, weight="bold")
+    ax.text(14.1, 4.4, "力矩 → 电流", ha="center", va="center", color=MUTED)
+    ax.text(14.1, 3.65, r"$I_{out}=\frac{k_\tau}{N}\tau_{out}$", ha="center", va="center", fontsize=13)
 
     # lower row
-    box(ax, 5.6, 0.35, 5.0, 1.45, FILL_GRAY, MUTED)
-    ax.text(8.1, 1.38, "FF-RLS 系统辨识", ha="center", va="center", fontsize=13, weight="bold")
-    ax.text(8.1, 0.78, r"电机 $k_1,\ k_2,\ c_i$      底盘 $m,\ J,\ C_1 \sim C_3$",
-            ha="center", va="center", fontsize=11.5, color=MUTED)
+    box(ax, 5.6, 0.05, 2.35, 1.75, FILL_GRAY, MUTED)
+    ax.text(6.775, 1.35, "状态观测", ha="center", va="center", fontsize=13, weight="bold")
+    ax.text(6.775, 0.75, "9 状态 EKF\n+ 状态机", ha="center", va="center", fontsize=11, color=MUTED,
+            linespacing=1.4)
+    box(ax, 8.25, 0.45, 2.35, 1.35, FILL_GRAY, MUTED)
+    ax.text(9.425, 1.4, "FF-RLS 辨识", ha="center", va="center", fontsize=13, weight="bold")
+    ax.text(9.425, 0.85, r"$k_1,\ k_2,\ c_i;\ C_1 \sim C_3$", ha="center", va="center", fontsize=11,
+            color=MUTED)
     box(ax, 12.4, 0.35, 3.4, 1.45, FILL_GRAY, MUTED)
     ax.text(14.1, 1.08, "轮组电机 ×4", ha="center", va="center", fontsize=13, weight="bold")
 
     # external inputs
-    ax.text(2.1, 7.25, "裁判系统 / 超级电容", ha="center", va="center", color=MUTED, fontsize=11)
-    ax.text(2.1, 6.65, r"$W_{mea},\ W_{exp},\ W_{buf},\ P_{req}$", ha="center", va="center")
-    arrow(ax, (2.1, 6.3), (2.1, 5.45))
-    ax.text(6.9, 7.25, "决策层", ha="center", va="center", color=MUTED, fontsize=11)
-    ax.text(6.9, 6.65, r"$v_{exp}$", ha="center", va="center", fontsize=13)
-    arrow(ax, (6.9, 6.3), (6.9, 5.85))
-    ax.text(9.3, 7.25, "传感器", ha="center", va="center", color=MUTED, fontsize=11)
-    ax.text(9.3, 6.65, r"$v_{mea},\ g_{mea},\ P_{mea}$", ha="center", va="center")
-    arrow(ax, (9.3, 6.3), (9.3, 5.85))
+    ax.text(2.1, 7.45, "裁判系统 / 超级电容", ha="center", va="center", color=MUTED, fontsize=11)
+    ax.text(2.1, 6.85, r"$W_{mea},\ W_{exp},\ W_{buf},\ P_{req},\ P_{dis}$", ha="center", va="center")
+    arrow(ax, (2.1, 6.5), (2.1, 5.65))
+    ax.text(8.1, 7.45, "决策层", ha="center", va="center", color=MUTED, fontsize=11)
+    ax.text(8.1, 6.85, r"$v_{exp}$", ha="center", va="center", fontsize=13)
+    arrow(ax, (8.1, 6.5), (8.1, 6.15))
+    ax.text(4.35, 0.9, "IMU", ha="center", va="center", color=MUTED, fontsize=11)
+    arrow(ax, (4.75, 0.9), (5.55, 0.9), color=MUTED)
 
     # main flow
-    arrow(ax, (3.85, 4.2), (5.55, 4.2), color=ORANGE, lw=2)
-    ax.text(4.7, 4.45, r"$P_{exp}$", ha="center", va="bottom", fontsize=13)
-    arrow(ax, (10.65, 4.6), (12.35, 4.6), color=BLUE, lw=2)
-    ax.text(11.5, 4.85, r"$v_{tar},\ \tau_{out}$", ha="center", va="bottom", fontsize=13)
-    arrow(ax, (12.35, 3.6), (10.65, 3.6), color=GREEN, lw=1.6, ls="--")
-    ax.text(11.5, 3.35, r"$\tau_{PID}$", ha="center", va="top", fontsize=13)
+    arrow(ax, (3.85, 4.3), (5.55, 4.3), color=ORANGE, lw=2)
+    ax.text(4.7, 4.5, r"$P_{exp},\ P_{plan}$", ha="center", va="bottom", fontsize=12)
+    arrow(ax, (10.65, 4.3), (12.35, 4.3), color=BLUE, lw=2)
+    ax.text(11.5, 4.5, r"$\tau_{out}$", ha="center", va="bottom", fontsize=13)
     arrow(ax, (14.1, 2.95), (14.1, 1.85), color=GREEN, lw=2)
     ax.text(14.25, 2.4, r"$I_{out}$", va="center", fontsize=13)
-    arrow(ax, (12.35, 1.08), (10.65, 1.08), color=MUTED)
-    ax.text(11.5, 1.25, r"$P_{mea,i},\ \omega,\ \tau$", ha="center", va="bottom", fontsize=11.5)
-    arrow(ax, (8.1, 1.85), (8.1, 2.55), color=MUTED)
-    ax.text(8.25, 2.2, r"$\hat{\theta}_k$", va="center", fontsize=13)
+    arrow(ax, (12.35, 1.25), (10.65, 1.25), color=MUTED)
+    ax.text(11.5, 1.35, r"$P_{mea,i},\ \omega,\ \tau$", ha="center", va="bottom", fontsize=11.5)
+    ax.plot([12.35, 11.5, 11.5], [0.7, 0.7, 0.2], color=MUTED, lw=1.6, zorder=3)
+    arrow(ax, (11.5, 0.2), (8.0, 0.2), color=MUTED)
+    ax.text(11.65, 0.45, r"$\omega,\ \tau$", va="center", fontsize=11.5)
+    arrow(ax, (6.775, 1.85), (6.775, 2.45), color=MUTED)
+    ax.text(6.9, 2.15, r"$v_{est},\ a_{est}$", va="center", fontsize=11.5)
+    arrow(ax, (9.425, 1.85), (9.425, 2.45), color=MUTED)
+    ax.text(9.55, 2.15, r"$\hat{\theta}_k$", va="center", fontsize=13)
     return fig
 
 
@@ -276,7 +284,7 @@ def fig_power_quadratic():
 
         ax.set_title(title, fontsize=13, pad=10)
         ax.set_xlabel(r"$\rho$（沿 $\vec{u}_a$ 的加速度大小）")
-        ax.set_ylabel(r"$\hat{P}_c(\rho)=A\rho^2+b\rho$")
+        ax.set_ylabel(r"$\hat{P}_c(\rho)=A_u\rho^2+b_u\rho$")
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
     fig.tight_layout(w_pad=3)
@@ -350,43 +358,61 @@ def fig_gradient_descent():
 
 
 def fig_airborne_fsm():
-    fig, ax = canvas(13, 5.4, (0, 16.2), (0, 6.7))
+    fig, ax = canvas(13, 6.6, (0, 16.2), (0, 8.2))
     states = [
         (0.4, "正常", FILL_GREEN, GREEN, [
-            r"$v_{mea}=B_v\,\omega_{mea}$",
+            "编码器 + 陀螺 + 加速度计",
+            "逐轮打滑 / 悬空判定",
             "前馈 + 功率规划",
             "RLS 在线辨识",
         ]),
-        (5.9, "滞空", FILL_ORANGE, ORANGE, [
-            r"$v_{mea}$：IMU 外推",
+        (6.1, "滞空", FILL_ORANGE, ORANGE, [
+            "跳过编码器，IMU 外推",
             r"$\omega_{tar}=J_v\,v_{est}$",
             r"前馈、$a_{tar}$ 规划关闭",
-            "PID 积分、底盘 RLS 冻结",
+            "积分、底盘 RLS 冻结",
         ]),
-        (11.4, "落地", FILL_BLUE, BLUE, [
-            r"$\omega_{tar}=J_v\,v_{est}$ 平滑过渡",
-            "降低力矩上限后逐步恢复",
-            "积分、底盘 RLS 继续冻结",
+        (11.8, "落地", FILL_BLUE, BLUE, [
+            r"$v_{tar}$ 从 $v_{est}$ 出发",
+            "必要功率按实测轮速",
+            "积分、底盘 RLS 冻结",
+            "约 80 ms",
         ]),
     ]
-    w, y0, h = 4.4, 1.6, 3.2
+    w, y0, h = 4.0, 3.0, 3.2
     for x, name, fc, ec, items in states:
         box(ax, x, y0, w, h, fc, ec, lw=1.6, r=0.25)
         ax.text(x + w / 2, y0 + h - 0.5, name, ha="center", va="center", fontsize=16, weight="bold")
         for j, item in enumerate(items):
-            ax.text(x + 0.35, y0 + h - 1.2 - j * 0.52, "· " + item, va="center", fontsize=11.5)
+            ax.text(x + 0.3, y0 + h - 1.2 - j * 0.52, "· " + item, va="center", fontsize=11.5)
 
-    arrow(ax, (4.85, 3.9), (5.85, 3.9), lw=1.8)
-    ax.text(5.35, 5.35, r"$|f_z|<0.3g$ 持续数 ms" + "\n" + r"或 ≥2 个轮组 $\hat{F}_{t,i}\approx 0$",
-            ha="center", va="bottom", fontsize=11, color=MUTED, linespacing=1.6)
-    ax.plot([5.35, 5.35], [5.3, 4.0], color=LINE, lw=1)
-    arrow(ax, (10.35, 3.9), (11.35, 3.9), lw=1.8)
-    ax.text(10.85, 5.35, r"$f_z$ 尖峰 $>2g$", ha="center", va="bottom", fontsize=11, color=MUTED)
-    ax.plot([10.85, 10.85], [5.3, 4.0], color=LINE, lw=1)
+    # 正常 → 滞空 → 落地
+    arrow(ax, (4.45, 5.1), (6.05, 5.1), lw=1.8)
+    ax.text(5.25, 5.25, r"$f_z$ 均值 $<0.3g$" + "\n持续 2 ms", ha="center", va="bottom", fontsize=10,
+            color=MUTED, linespacing=1.4)
+    arrow(ax, (10.15, 5.1), (11.75, 5.1), lw=1.8)
+    ax.text(10.95, 5.25, r"$f_z>0.7g$", ha="center", va="bottom", fontsize=10, color=MUTED)
+    # 滞空太短：直接回正常
+    arrow(ax, (6.05, 4.0), (4.45, 4.0), lw=1.4, ls="--")
+    ax.text(5.25, 3.85, "滞空 < 40 ms\n即着地", ha="center", va="top", fontsize=10, color=MUTED,
+            linespacing=1.4)
+    # 落地 → 正常
+    arrow(ax, (13.8, 6.25), (2.4, 6.25), lw=1.8, cs="arc3,rad=0.16")
+    ax.text(8.1, 7.6, "轮速与估计一致；超过 0.2 s 则重同步", ha="center", va="center", fontsize=11,
+            color=MUTED)
 
-    arrow(ax, (13.6, 1.55), (2.6, 1.55), lw=1.8, cs="arc3,rad=-0.18")
-    ax.text(8.1, 0.25, r"约 50~100 ms 后，$r_1$、$r_2$ 回落，切回轮速估计",
-            ha="center", va="center", fontsize=11, color=MUTED)
+    # 翻车
+    box(ax, 6.1, 0.3, 4.0, 1.7, FILL_GRAY, MUTED, lw=1.6, r=0.25)
+    ax.text(8.1, 1.55, "翻车", ha="center", va="center", fontsize=16, weight="bold")
+    ax.text(8.1, 0.85, "输出 0，观测器停止", ha="center", va="center", fontsize=11.5)
+    ax.plot([2.4, 13.8], [2.6, 2.6], color=LINE, lw=1.2)
+    for x in (2.4, 8.1, 13.8):
+        ax.plot([x, x], [2.6, 2.95], color=LINE, lw=1.2)
+    arrow(ax, (8.1, 2.6), (8.1, 2.05), lw=1.8)
+    ax.text(8.3, 2.33, r"任意状态：$\cos\theta<0.5$ 持续 0.1 s", va="center", fontsize=10, color=MUTED)
+    arrow(ax, (6.05, 1.0), (1.2, 2.95), lw=1.8, cs="arc3,rad=-0.25")
+    ax.text(2.9, 0.6, r"扶正（$\cos\theta>0.906$）且静止 1 s" + "\n重同步", ha="center", va="center",
+            fontsize=10, color=MUTED, linespacing=1.4)
     return fig
 
 
